@@ -1,0 +1,73 @@
+namespace: pgvector
+
+base:
+  defines: runnable
+  metadata:
+    name: pgvector
+    description: |
+      Reusable pgvector-enabled PostgreSQL component for vector similarity
+      search. This base runs the public pgvector PostgreSQL image, creates
+      the `vector` extension at database initialization, and keeps PostgreSQL
+      private on the Monk network. Applications that can bring their own
+      PostgreSQL provider may instead compose with a hosted Postgres package
+      such as Neon when pgvector is enabled there.
+    tags: pgvector, postgresql, postgres, vector-search, database, component
+    website: https://github.com/pgvector/pgvector
+    source: https://github.com/pgvector/pgvector
+    publisher: monk.io
+    icon: https://www.postgresql.org/media/img/about/press/elephant.png
+    private: false
+  variables:
+    image-tag:
+      type: string
+      value: 0.8.3-pg17
+      description: Public pgvector/pgvector Docker image tag to run.
+    db-name:
+      type: string
+      env: POSTGRES_DB
+      value: pgvector
+      description: PostgreSQL database created on first initialization.
+    db-user:
+      type: string
+      env: POSTGRES_USER
+      value: pgvector
+      description: PostgreSQL user created on first initialization.
+    db-password:
+      type: string
+      env: POSTGRES_PASSWORD
+      value: ""
+      description: Sensitive PostgreSQL password. Inheriting templates must set this generated value or read secret("pgvector-db-password") using a plain secret name.
+    volume-name:
+      type: string
+      value: pgvector-data
+      description: Monk volume subdirectory used for persistent PostgreSQL data, vector indexes, and table data.
+  containers:
+    postgres:
+      image: pgvector/pgvector
+      image-tag: <- $image-tag
+      restart: unless-stopped
+      paths:
+        - <- `${monk-volume-path}/${volume-name}:/var/lib/postgresql/data`
+  files:
+    pgvector-init:
+      container: postgres
+      path: /docker-entrypoint-initdb.d/10-pgvector.sql
+      raw: false
+      contents: |
+        CREATE EXTENSION IF NOT EXISTS vector;
+        CREATE TABLE IF NOT EXISTS monk_pgvector_health (
+          id bigserial PRIMARY KEY,
+          embedding vector(3) NOT NULL
+        );
+        INSERT INTO monk_pgvector_health (embedding)
+        VALUES ('[1,2,3]'), ('[1,1,1]')
+        ON CONFLICT DO NOTHING;
+        CREATE INDEX IF NOT EXISTS monk_pgvector_health_hnsw
+          ON monk_pgvector_health USING hnsw (embedding vector_l2_ops);
+  services:
+    postgres:
+      container: postgres
+      port: 5432
+      protocol: tcp
+      publish: false
+      description: Private PostgreSQL TCP endpoint with pgvector extension installed.
