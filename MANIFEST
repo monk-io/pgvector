@@ -1,0 +1,3 @@
+LOAD pgvector.yaml
+LOAD pgvector-example.yaml
+ENTRY pgvector/example
