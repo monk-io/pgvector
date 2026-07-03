@@ -99,6 +99,7 @@ example-admin:
       container: pgweb
       port: <- $pgweb-port
       protocol: tcp
+      publish: true
       host-port: <- $host-port
       description: Local pgweb HTTP service published for external component example verification.
   connections:
