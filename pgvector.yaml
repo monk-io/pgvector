@@ -37,17 +37,17 @@ base:
       env: POSTGRES_PASSWORD
       value: ""
       description: Sensitive PostgreSQL password. Inheriting templates must set this generated value or read secret("pgvector-db-password") using a plain secret name.
-    volume-name:
-      type: string
-      value: pgvector-data
-      description: Monk volume subdirectory used for persistent PostgreSQL data, vector indexes, and table data.
   containers:
     postgres:
       image: pgvector/pgvector
       image-tag: <- $image-tag
       restart: unless-stopped
-      paths:
-        - <- `${monk-volume-path}/${volume-name}:/var/lib/postgresql/data`
+      mounted-volumes:
+        pgvector-data:
+          path: /var/lib/postgresql/data
+  volumes:
+    pgvector-data:
+      kind: local
   files:
     pgvector-init:
       container: postgres

@@ -31,10 +31,6 @@ example-db:
       env: POSTGRES_PASSWORD
       value: pgvector-example-local-password
       description: Sensitive local-only PostgreSQL password for component verification. Production inheritors should use secret("pgvector-db-password").
-    volume-name:
-      type: string
-      value: pgvector-example-postgres
-      description: Monk volume subdirectory used by the component example database.
   checks:
     readiness:
       code: |
